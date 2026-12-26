@@ -1,6 +1,6 @@
 # noether-guard
 
-**A physics linter for simulations — verify that your numerical integrators preserve conservation laws, and pinpoint exactly where they break.**
+**A physics linter for simulations — check whether your numerical integrators keep conserved quantities within tolerance, and see when they stop.**
 
 ## The Problem
 
@@ -12,7 +12,7 @@ The problem isn't that drift happens — it's that **you can't see it**. Most si
 
 **Noether's theorem is a compile-time concept applied at runtime.** You declare what symmetries your system has (time translation → energy, spatial translation → momentum, rotation → angular momentum), and NoetherGuard instruments your simulation to check them every step. But it goes further:
 
-When a conservation law is violated, the **drift detector** records when it started, how fast it's growing, and — using **renormalization-group-style scale analysis** — at what time scale the symmetry breaking first appears. This tells you not just *that* your integrator is wrong, but *where* and *how fast*.
+When a conservation law is violated, the **drift detector** records when it started, how fast it's growing, and — using **renormalization-group-style scale analysis** — at what time scale the symmetry breaking first appears. This tells you not just *that* a quantity drifted, but *when* it first did. The breaking scale is a heuristic, not a diagnosis.
 
 The RG analysis works by coarse-graining the drift time series at different scales (like blocking renormalization in statistical physics). At fine scales, noise obscures the drift. At coarse scales, the drift signal emerges. The scale where it first becomes monotonically increasing is the **breaking scale** — the characteristic time of the symmetry violation.
 

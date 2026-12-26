@@ -143,7 +143,7 @@ mod tests {
         m.tick(1.0, &[100.05]).unwrap();
         assert_eq!(m.history.len(), 2);
         assert!(m.history.iter().all(|s| s.violations.is_empty()));
-        assert!((m.health() - 1.0).abs() < 1e-10);
+        assert!((m.health().unwrap() - 1.0).abs() < 1e-10);
     }
 
     #[test]
@@ -153,7 +153,7 @@ mod tests {
         m.tick(0.0, &[100.0]).unwrap();
         m.tick(1.0, &[120.0]).unwrap();
         assert_eq!(m.history[1].violations, vec![0]);
-        assert!((m.health() - 0.5).abs() < 1e-10);
+        assert!((m.health().unwrap() - 0.5).abs() < 1e-10);
     }
 
     #[test]
@@ -268,7 +268,7 @@ mod tests {
     fn report_text_clean() {
         let report = Report {
             total_ticks: 100,
-            health: 1.0,
+            health: Some(1.0),
             total_violations: 0,
             violations: vec![],
         };
@@ -280,7 +280,7 @@ mod tests {
     fn report_text_with_violations() {
         let report = Report {
             total_ticks: 100,
-            health: 0.9,
+            health: Some(0.9),
             total_violations: 10,
             violations: vec![Violation {
                 law_name: "Energy".to_string(),
@@ -300,7 +300,7 @@ mod tests {
     fn report_json_roundtrip() {
         let report = Report {
             total_ticks: 50,
-            health: 1.0,
+            health: Some(1.0),
             total_violations: 0,
             violations: vec![],
         };
