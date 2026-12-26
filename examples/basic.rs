@@ -16,7 +16,10 @@ fn main() {
     }
 
     println!("After 100 ticks (perfect conservation):");
-    println!("  Health: {:.1}%", monitor.health().unwrap_or(f64::NAN) * 100.0);
+    println!(
+        "  Health: {:.1}%",
+        monitor.health().unwrap_or(f64::NAN) * 100.0
+    );
     println!("  Violations: {}", monitor.total_violations());
 
     // Generate a report

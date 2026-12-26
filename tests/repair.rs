@@ -15,7 +15,10 @@ fn every_momentum_component_is_watched() {
 fn gauge_without_generators_is_an_error() {
     let mut m = ConservationMonitor::new();
     m.add_law(ConservationLaw::new(
-        Symmetry::Gauge(SymmetryGroup { name: "q".into(), generators: 0 }),
+        Symmetry::Gauge(SymmetryGroup {
+            name: "q".into(),
+            generators: 0,
+        }),
         0.0,
         0.1,
     ));
@@ -26,7 +29,10 @@ fn gauge_without_generators_is_an_error() {
 fn nothing_checked_is_not_healthy() {
     let m = ConservationMonitor::hamiltonian(0.01);
     let text = m.report().to_text();
-    assert!(!text.contains("100.0%") && !text.contains("satisfied"), "{text}");
+    assert!(
+        !text.contains("100.0%") && !text.contains("satisfied"),
+        "{text}"
+    );
     assert!(ConservationMonitor::new().tick(0.0, &[]).is_err());
 }
 
@@ -40,5 +46,7 @@ fn a_blown_up_value_is_a_violation_and_the_report_loads_again() {
     let back: Report = serde_json::from_str(&r.to_json()).unwrap();
     assert_eq!(back.total_ticks, 2);
     assert!(m.tick(f64::NAN, &[1.0]).is_err());
-    assert!(ConservationMonitor::hamiltonian(f64::NAN).tick(0.0, &[1.0]).is_err());
+    assert!(ConservationMonitor::hamiltonian(f64::NAN)
+        .tick(0.0, &[1.0])
+        .is_err());
 }

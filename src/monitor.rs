@@ -46,7 +46,11 @@ impl ConservationMonitor {
             f64::NAN,
             tolerance,
         ));
-        m.laws.push(ConservationLaw::new(Symmetry::Rotation, f64::NAN, tolerance));
+        m.laws.push(ConservationLaw::new(
+            Symmetry::Rotation,
+            f64::NAN,
+            tolerance,
+        ));
         m.drift_detectors = m
             .laws
             .iter()
@@ -98,8 +102,10 @@ impl ConservationMonitor {
     pub fn add_law(&mut self, law: ConservationLaw) {
         let idx = self.laws.len();
         self.laws.push(law);
-        self.drift_detectors
-            .push(DriftDetector::new(idx, self.laws.last().unwrap().tolerance * 10.0));
+        self.drift_detectors.push(DriftDetector::new(
+            idx,
+            self.laws.last().unwrap().tolerance * 10.0,
+        ));
     }
 
     /// Check one set of values, `component_count` of them for each law in order.

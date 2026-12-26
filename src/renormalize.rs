@@ -45,9 +45,7 @@ impl<'a> RenormalizationGroup<'a> {
                 continue;
             }
             // Check if drift is monotonically increasing
-            let monotonic = coarse
-                .windows(2)
-                .all(|w| w[1].1 >= w[0].1 - f64::EPSILON);
+            let monotonic = coarse.windows(2).all(|w| w[1].1 >= w[0].1 - f64::EPSILON);
             let exceeds = coarse.iter().any(|(_, d)| *d > 0.0);
 
             if monotonic && exceeds {

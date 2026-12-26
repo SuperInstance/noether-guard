@@ -10,7 +10,10 @@ fn main() {
     // Step 1: Create a monitor
     println!("Step 1: Create Hamiltonian monitor (tolerance=0.001)");
     let mut monitor = ConservationMonitor::hamiltonian(0.001);
-    println!("  Expected values per tick: {}", monitor.expected_value_count());
+    println!(
+        "  Expected values per tick: {}",
+        monitor.expected_value_count()
+    );
 
     // Step 2: Simple harmonic oscillator with Euler method
     println!("\nStep 2: Simple harmonic oscillator (Euler method)");
@@ -36,8 +39,14 @@ fn main() {
 
     // Step 4: Check results
     println!("\nStep 4: Results");
-    println!("  Final energy: {:.4}", 0.5 * v * v + 0.5 * omega * omega * x * x);
-    println!("  Health: {:.1}%", monitor.health().unwrap_or(f64::NAN) * 100.0);
+    println!(
+        "  Final energy: {:.4}",
+        0.5 * v * v + 0.5 * omega * omega * x * x
+    );
+    println!(
+        "  Health: {:.1}%",
+        monitor.health().unwrap_or(f64::NAN) * 100.0
+    );
     println!("  Total violations: {}", monitor.total_violations());
 
     // Step 5: Report
@@ -69,6 +78,9 @@ fn main() {
     }
 
     let report2 = monitor2.report();
-    println!("  Leapfrog health: {:.1}%", report2.health.unwrap_or(f64::NAN) * 100.0);
+    println!(
+        "  Leapfrog health: {:.1}%",
+        report2.health.unwrap_or(f64::NAN) * 100.0
+    );
     println!("  Leapfrog violations: {}", report2.total_violations);
 }
