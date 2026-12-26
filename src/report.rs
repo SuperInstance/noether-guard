@@ -15,7 +15,8 @@ pub struct Violation {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Report {
     pub total_ticks: usize,
-    pub health: f64,
+    /// `None` when nothing was checked.
+    pub health: Option<f64>,
     pub total_violations: usize,
     pub violations: Vec<Violation>,
 }
@@ -26,11 +27,16 @@ impl Report {
         let mut out = String::new();
         out.push_str("=== NoetherGuard Report ===\n");
         out.push_str(&format!("Ticks:    {}\n", self.total_ticks));
-        out.push_str(&format!("Health:   {:.1}%\n", self.health * 100.0));
+        match self.health {
+            Some(h) => out.push_str(&format!("Health:   {:.1}%\n", h * 100.0)),
+            None => out.push_str("Health:   not known\n"),
+        }
         out.push_str(&format!("Violations: {}\n", self.total_violations));
 
-        if self.violations.is_empty() {
-            out.push_str("\nAll conservation laws satisfied. ✓\n");
+        if self.total_ticks == 0 {
+            out.push_str("\nNo ticks recorded; nothing was checked.\n");
+        } else if self.violations.is_empty() {
+            out.push_str("\nAll checked values stayed within tolerance. ✓\n");
         } else {
             out.push_str("\nViolations:\n");
             for v in &self.violations {

@@ -31,7 +31,7 @@ pub mod renormalize;
 pub mod report;
 pub mod symmetry;
 
-pub use conservation::{ConservationLaw, ConservedQuantity};
+pub use conservation::{ConservationLaw, ConservedQuantity, MAX_COMPONENTS};
 pub use drift::DriftDetector;
 pub use error::{Error, Result};
 pub use monitor::{ConservationMonitor, MonitorSnapshot};
@@ -349,3 +349,7 @@ mod tests {
         assert_eq!(monitor.total_violations(), 0);
     }
 }
+
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;

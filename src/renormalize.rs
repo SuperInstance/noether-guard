@@ -54,7 +54,7 @@ impl<'a> RenormalizationGroup<'a> {
                 // Return the time scale (average time span per block)
                 if let (Some(first), Some(last)) = (coarse.first(), coarse.last()) {
                     let span = last.0 - first.0;
-                    return Some(span / coarse.len() as f64);
+                    return Some(span / (coarse.len() - 1) as f64);
                 }
             }
         }
@@ -68,7 +68,7 @@ impl<'a> RenormalizationGroup<'a> {
             .map(|&block_size| {
                 let coarse = self.coarse_grain(block_size);
                 if coarse.len() < 2 {
-                    return (block_size, 0.0);
+                    return (block_size, f64::NAN);
                 }
                 // Rate of change of average drift between consecutive scales
                 let total_drift: f64 = coarse.iter().map(|(_, d)| d).sum();

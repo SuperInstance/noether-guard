@@ -1,11 +1,17 @@
 use crate::symmetry::Symmetry;
 
+/// Most components a single law may have.
+pub const MAX_COMPONENTS: usize = 4096;
+
 /// A conservation law derived from a symmetry via Noether's theorem.
 #[derive(Debug, Clone)]
 pub struct ConservationLaw {
     pub symmetry: Symmetry,
     pub name: String,
+    /// Reference for every component. NaN means "take it from the first tick".
     pub initial_value: f64,
+    /// Per-component references; used instead of `initial_value` when not empty.
+    pub components: Vec<f64>,
     pub tolerance: f64,
 }
 
@@ -16,6 +22,7 @@ impl ConservationLaw {
             name: symmetry.conserved_quantity().to_string(),
             symmetry,
             initial_value,
+            components: Vec::new(),
             tolerance,
         }
     }
@@ -30,12 +37,13 @@ impl ConservationLaw {
         (value - self.initial_value).abs()
     }
 
-    /// Compute the drift rate given a previous drift and elapsed time.
-    pub fn drift_rate(&self, previous_drift: f64, dt: f64) -> f64 {
+    /// How fast `previous_value` had moved from `initial_value`, over `dt`.
+    /// NaN when `dt` is not positive.
+    pub fn drift_rate(&self, previous_value: f64, dt: f64) -> f64 {
         if dt > 0.0 {
-            (self.initial_value - previous_drift).abs() / dt
+            (self.initial_value - previous_value).abs() / dt
         } else {
-            0.0
+            f64::NAN
         }
     }
 }

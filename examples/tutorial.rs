@@ -37,7 +37,7 @@ fn main() {
     // Step 4: Check results
     println!("\nStep 4: Results");
     println!("  Final energy: {:.4}", 0.5 * v * v + 0.5 * omega * omega * x * x);
-    println!("  Health: {:.1}%", monitor.health() * 100.0);
+    println!("  Health: {:.1}%", monitor.health().unwrap_or(f64::NAN) * 100.0);
     println!("  Total violations: {}", monitor.total_violations());
 
     // Step 5: Report
@@ -69,6 +69,6 @@ fn main() {
     }
 
     let report2 = monitor2.report();
-    println!("  Leapfrog health: {:.1}%", report2.health * 100.0);
+    println!("  Leapfrog health: {:.1}%", report2.health.unwrap_or(f64::NAN) * 100.0);
     println!("  Leapfrog violations: {}", report2.total_violations);
 }

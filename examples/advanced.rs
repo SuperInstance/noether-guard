@@ -31,7 +31,7 @@ fn main() {
         monitor.tick(t, &[10.0, 1.0, 0.0, 0.0, 0.5, 0.0, 0.0]).unwrap();
     }
     println!("   Perfect conservation: health={:.1}%, violations={}",
-        monitor.health() * 100.0, monitor.total_violations());
+        monitor.health().unwrap_or(f64::NAN) * 100.0, monitor.total_violations());
 
     // ── 2. Custom gauge symmetry ──
     println!("\n2. Custom gauge symmetries");
@@ -81,7 +81,7 @@ fn main() {
     println!("   Max drift: {:.2}", detector.max_drift());
     println!("   First violation: t={:?}",
         detector.first_violation_time());
-    println!("   Breaking scale: {:?}", detector.breaking_scale);
+    println!("   Breaking scale: {:?}", detector.breaking_scale());
 
     // ── 5. RG analysis ──
     println!("\n5. Renormalization-group analysis");
