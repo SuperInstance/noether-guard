@@ -355,7 +355,7 @@ mod tests {
                 .tick(t, &[10.0, 1.0, 0.0, 0.0, 0.5, 0.0, 0.0])
                 .unwrap();
         }
-        assert!((monitor.health() - 1.0).abs() < 1e-10);
+        assert!((monitor.health().unwrap() - 1.0).abs() < 1e-10);
         assert_eq!(monitor.total_violations(), 0);
     }
 }
