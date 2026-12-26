@@ -273,7 +273,7 @@ mod tests {
             violations: vec![],
         };
         let text = report.to_text();
-        assert!(text.contains("satisfied"));
+        assert!(text.contains("within tolerance"));
     }
 
     #[test]
@@ -346,9 +346,9 @@ mod tests {
         let mut monitor = ConservationMonitor::newtonian(0.1);
         // Set initial values to match what we'll feed
         monitor.laws[0].initial_value = 10.0; // energy
-        monitor.laws[1].initial_value = 1.0; // momentum (x)
-        monitor.laws[2].initial_value = 0.5; // angular momentum (x)
-                                             // Perfect conservation: all values constant
+        monitor.laws[1].components = vec![1.0, 0.0, 0.0]; // momentum
+        monitor.laws[2].components = vec![0.5, 0.0, 0.0]; // angular momentum
+                                                          // Perfect conservation: all values constant
         for i in 0..100 {
             let t = i as f64 * 0.01;
             monitor
