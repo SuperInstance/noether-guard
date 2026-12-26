@@ -29,8 +29,8 @@ fn main() {
 
     // Set initial values
     monitor.laws[0].initial_value = 10.0; // energy
-    monitor.laws[1].initial_value = 1.0; // px
-    monitor.laws[4].initial_value = 0.5; // Lx
+    monitor.laws[1].components = vec![1.0, 0.0, 0.0]; // momentum
+    monitor.laws[2].components = vec![0.5, 0.0, 0.0]; // angular momentum
 
     // Run with perfect conservation
     for i in 0..100 {
@@ -150,8 +150,8 @@ fn main() {
     let mut multi = ConservationMonitor::newtonian(0.001);
     // Energy drifts, momentum is conserved
     multi.laws[0].initial_value = 10.0;
-    multi.laws[1].initial_value = 1.0;
-    multi.laws[4].initial_value = 0.5;
+    multi.laws[1].components = vec![1.0, 0.0, 0.0]; // momentum
+    multi.laws[2].components = vec![0.5, 0.0, 0.0]; // angular momentum
 
     for i in 0..100 {
         let t = i as f64 * 0.01;

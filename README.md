@@ -123,7 +123,7 @@ monitor.tick(0.0, &[100.0]).unwrap();
 monitor.tick(0.1, &[100.005]).unwrap();
 monitor.tick(0.2, &[99.998]).unwrap();
 
-println!("Health: {:.1}%", monitor.health() * 100.0);
+println!("Health: {:.1}%", monitor.health().unwrap() * 100.0);
 println!("Violations: {}", monitor.total_violations());
 ```
 
