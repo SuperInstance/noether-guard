@@ -1,6 +1,6 @@
 # noether-guard
 
-**A physics linter for simulations — verify that your numerical integrators preserve conservation laws, and pinpoint exactly where they break.**
+**A physics linter for simulations — check whether your numerical integrators keep conserved quantities within tolerance, and see when they stop.**
 
 ## The Problem
 
@@ -12,7 +12,7 @@ The problem isn't that drift happens — it's that **you can't see it**. Most si
 
 **Noether's theorem is a compile-time concept applied at runtime.** You declare what symmetries your system has (time translation → energy, spatial translation → momentum, rotation → angular momentum), and NoetherGuard instruments your simulation to check them every step. But it goes further:
 
-When a conservation law is violated, the **drift detector** records when it started, how fast it's growing, and — using **renormalization-group-style scale analysis** — at what time scale the symmetry breaking first appears. This tells you not just *that* your integrator is wrong, but *where* and *how fast*.
+When a conservation law is violated, the **drift detector** records when it started, how fast it's growing, and — using **renormalization-group-style scale analysis** — at what time scale the symmetry breaking first appears. This tells you not just *that* a quantity drifted, but *when* it first did. The breaking scale is a heuristic, not a diagnosis.
 
 The RG analysis works by coarse-graining the drift time series at different scales (like blocking renormalization in statistical physics). At fine scales, noise obscures the drift. At coarse scales, the drift signal emerges. The scale where it first becomes monotonically increasing is the **breaking scale** — the characteristic time of the symmetry violation.
 
@@ -26,7 +26,7 @@ This crate implements:
 
 ## Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │                 ConservationMonitor                       │
 │ (laws, history of snapshots, drift detectors, reporting) │
@@ -88,14 +88,14 @@ This crate implements:
 
 Consider a simple harmonic oscillator with Euler integration:
 
-```
+```text
 v_{n+1} = v_n - ω²x_n · dt
-x_{n+1} = x_n + v_{n+1} · dt
+x_{n+1} = x_n + v_n · dt
 ```
 
-The Euler method has **energy drift**: H(t) increases monotonically. After 500 steps with dt=0.01, energy can grow by 10%+. This is because Euler doesn't preserve the symplectic structure of Hamiltonian mechanics.
+The explicit Euler method (both updates from the old state) has **energy drift**: H(t) increases monotonically. After 500 steps with dt=0.01, energy can grow by 10%+. This is because Euler doesn't preserve the symplectic structure of Hamiltonian mechanics.
 
-**Symplectic integrators** (Verlet, leapfrog) preserve energy on average but oscillate around the true value. **Noether-guard** detects both types of drift.
+**Symplectic integrators** (Verlet, leapfrog) preserve energy on average but oscillate around the true value. **Noether-guard** flags either one when it leaves the tolerance.
 
 ### Renormalization-Group Analysis
 
@@ -116,14 +116,14 @@ use noether_guard::ConservationMonitor;
 let mut monitor = ConservationMonitor::hamiltonian(0.01);
 
 // Set initial energy
-monitor.laws[0].initial_value = 100.0;
+monitor.laws[0].initial_value = 100.0; // or leave unset: taken from the first tick
 
 // Tick with energy values
 monitor.tick(0.0, &[100.0]).unwrap();
 monitor.tick(0.1, &[100.005]).unwrap();
 monitor.tick(0.2, &[99.998]).unwrap();
 
-println!("Health: {:.1}%", monitor.health() * 100.0);
+println!("Health: {:.1}%", monitor.health().unwrap() * 100.0);
 println!("Violations: {}", monitor.total_violations());
 ```
 
@@ -137,13 +137,8 @@ use noether_guard::ConservationMonitor;
 let mut monitor = ConservationMonitor::newtonian(0.01);
 // Expects 7 values: [E, px, py, pz, Lx, Ly, Lz]
 
-monitor.laws[0].initial_value = 10.0; // energy
-monitor.laws[1].initial_value = 1.0;  // px
-monitor.laws[2].initial_value = 0.0;  // py
-monitor.laws[3].initial_value = 0.0;  // pz
-monitor.laws[4].initial_value = 0.5;  // Lx
-monitor.laws[5].initial_value = 0.0;  // Ly
-monitor.laws[6].initial_value = 0.0;  // Lz
+// Each component's reference is taken from the first tick. To set it yourself:
+monitor.laws[1].components = vec![1.0, 0.0, 0.0]; // px, py, pz
 
 // Tick with perfectly conserved values
 for i in 0..100 {
@@ -197,9 +192,10 @@ monitor.laws[0].initial_value = e0;
 
 for i in 0..500 {
     let t = i as f64 * dt;
-    // Euler step (energy-drifting!)
-    v += -omega * omega * x * dt;
-    x += v * dt;
+    // Explicit Euler step (energy-drifting!): both use the old state
+    let (dx, dv) = (v * dt, -omega * omega * x * dt);
+    x += dx;
+    v += dv;
     let energy = 0.5 * v * v + 0.5 * omega * omega * x * x;
     monitor.tick(t, &[energy]).unwrap();
 }
@@ -212,23 +208,19 @@ println!("{}", report.to_text());
 ## Reporting
 
 ```rust
+# use noether_guard::ConservationMonitor;
+# let mut monitor = ConservationMonitor::hamiltonian(0.001);
+# monitor.tick(0.0, &[1.0]).unwrap();
 let report = monitor.report();
 
 // Human-readable text
 println!("{}", report.to_text());
-// Output:
-// === NoetherGuard Report ===
-// Ticks:    500
-// Health:   87.4%
-// Violations: 63
-//
-// Violations:
-//   [0] Energy — 63 violations (t=0.050..4.990) breaking_scale=0.2500
 
 // Machine-readable JSON
 let json = report.to_json();
-// {"total_ticks":500,"health":0.874,"total_violations":63,"violations":[...]}
 ```
+
+A value that is NaN or infinite counts as a violation. Before the first tick the health is not known (`None`).
 
 ## Symmetry Types
 
@@ -254,11 +246,9 @@ println!("{}: {} components", rot, rot.component_count());
 ## Performance
 
 - **Per-tick overhead**: O(k) where k = number of conservation laws
-- **RG analysis**: O(n log n) triggered only on threshold violation
+- **RG analysis**: O(n log n), run when a report is made for a violated law
 - **Reporting**: O(n) where n = history length
 - **Memory**: O(n) for history storage
-
-The monitor is designed to be zero-cost when there are no violations — the per-tick check is just a comparison against a tolerance. RG analysis only kicks in when a violation is detected.
 
 ## Comparison
 
@@ -278,6 +268,13 @@ The monitor is designed to be zero-cost when there are no violations — the per
 - `spreadsheet-engine` — γ + η = budget conservation for agent cells
 - `lotka-beats` — population conservation checks in ecosystem simulations
 - `tropical-synth` — energy-like conservation in tropical polynomial evaluation
+
+## Install
+
+```toml
+[dependencies]
+noether-guard = "0.2"
+```
 
 ## License
 

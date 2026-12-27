@@ -3,8 +3,8 @@
 //! Run with: cargo run --example advanced
 
 use noether_guard::{
-    ConservationMonitor, ConservationLaw, ConservedQuantity,
-    DriftDetector, RenormalizationGroup, Symmetry, SymmetryGroup,
+    ConservationLaw, ConservationMonitor, ConservedQuantity, DriftDetector, RenormalizationGroup,
+    Symmetry, SymmetryGroup,
 };
 
 fn main() {
@@ -13,25 +13,37 @@ fn main() {
     // ── 1. Full Newtonian monitoring ──
     println!("1. Newtonian monitoring (7 values: E, px, py, pz, Lx, Ly, Lz)");
     let mut monitor = ConservationMonitor::newtonian(0.01);
-    println!("   Expected values per tick: {}", monitor.expected_value_count());
+    println!(
+        "   Expected values per tick: {}",
+        monitor.expected_value_count()
+    );
     println!("   Laws: {} conservation laws", monitor.laws.len());
     for (i, law) in monitor.laws.iter().enumerate() {
-        println!("     [{}] {} ({} components)",
-            i, law.name, law.symmetry.component_count());
+        println!(
+            "     [{}] {} ({} components)",
+            i,
+            law.name,
+            law.symmetry.component_count()
+        );
     }
 
     // Set initial values
-    monitor.laws[0].initial_value = 10.0;  // energy
-    monitor.laws[1].initial_value = 1.0;   // px
-    monitor.laws[4].initial_value = 0.5;   // Lx
+    monitor.laws[0].initial_value = 10.0; // energy
+    monitor.laws[1].components = vec![1.0, 0.0, 0.0]; // momentum
+    monitor.laws[2].components = vec![0.5, 0.0, 0.0]; // angular momentum
 
     // Run with perfect conservation
     for i in 0..100 {
         let t = i as f64 * 0.01;
-        monitor.tick(t, &[10.0, 1.0, 0.0, 0.0, 0.5, 0.0, 0.0]).unwrap();
+        monitor
+            .tick(t, &[10.0, 1.0, 0.0, 0.0, 0.5, 0.0, 0.0])
+            .unwrap();
     }
-    println!("   Perfect conservation: health={:.1}%, violations={}",
-        monitor.health() * 100.0, monitor.total_violations());
+    println!(
+        "   Perfect conservation: health={:.1}%, violations={}",
+        monitor.health().unwrap_or(f64::NAN) * 100.0,
+        monitor.total_violations()
+    );
 
     // ── 2. Custom gauge symmetry ──
     println!("\n2. Custom gauge symmetries");
@@ -79,9 +91,11 @@ fn main() {
     }
     println!("   Is drifting: {}", detector.is_drifting());
     println!("   Max drift: {:.2}", detector.max_drift());
-    println!("   First violation: t={:?}",
-        detector.first_violation_time());
-    println!("   Breaking scale: {:?}", detector.breaking_scale);
+    println!(
+        "   First violation: t={:?}",
+        detector.first_violation_time()
+    );
+    println!("   Breaking scale: {:?}", detector.breaking_scale());
 
     // ── 5. RG analysis ──
     println!("\n5. Renormalization-group analysis");
@@ -93,7 +107,11 @@ fn main() {
     // Coarse-grain at different scales
     for block_size in [1, 2, 4, 8, 16] {
         let coarse = rg.coarse_grain(block_size);
-        println!("   Block size {}: {} coarse points", block_size, coarse.len());
+        println!(
+            "   Block size {}: {} coarse points",
+            block_size,
+            coarse.len()
+        );
     }
 
     // Find breaking scale
@@ -119,8 +137,12 @@ fn main() {
         }),
     ];
     for sym in &symmetries {
-        println!("   {} → {} ({} components)",
-            sym, sym.conserved_quantity(), sym.component_count());
+        println!(
+            "   {} → {} ({} components)",
+            sym,
+            sym.conserved_quantity(),
+            sym.component_count()
+        );
     }
 
     // ── 7. Report with multiple violations ──
@@ -128,13 +150,15 @@ fn main() {
     let mut multi = ConservationMonitor::newtonian(0.001);
     // Energy drifts, momentum is conserved
     multi.laws[0].initial_value = 10.0;
-    multi.laws[1].initial_value = 1.0;
-    multi.laws[4].initial_value = 0.5;
+    multi.laws[1].components = vec![1.0, 0.0, 0.0]; // momentum
+    multi.laws[2].components = vec![0.5, 0.0, 0.0]; // angular momentum
 
     for i in 0..100 {
         let t = i as f64 * 0.01;
         let energy = 10.0 + i as f64 * 0.01; // drifting!
-        multi.tick(t, &[energy, 1.0, 0.0, 0.0, 0.5, 0.0, 0.0]).unwrap();
+        multi
+            .tick(t, &[energy, 1.0, 0.0, 0.0, 0.5, 0.0, 0.0])
+            .unwrap();
     }
     let report = multi.report();
     println!("{}", report.to_text());

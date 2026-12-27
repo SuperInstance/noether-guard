@@ -5,6 +5,8 @@ use std::fmt;
 pub enum Error {
     /// No conservation laws registered.
     NoLaws,
+    /// A law has no components, or more than 4096.
+    InvalidComponentCount(usize),
     /// Value count mismatch on tick.
     ValueCountMismatch { expected: usize, got: usize },
     /// Invalid tolerance (must be >= 0).
@@ -16,6 +18,7 @@ pub enum Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::InvalidComponentCount(n) => write!(f, "a law cannot have {n} components"),
             Self::NoLaws => write!(f, "no conservation laws registered"),
             Self::ValueCountMismatch { expected, got } => {
                 write!(f, "expected {expected} values, got {got}")

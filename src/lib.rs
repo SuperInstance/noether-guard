@@ -31,7 +31,7 @@ pub mod renormalize;
 pub mod report;
 pub mod symmetry;
 
-pub use conservation::{ConservationLaw, ConservedQuantity};
+pub use conservation::{ConservationLaw, ConservedQuantity, MAX_COMPONENTS};
 pub use drift::DriftDetector;
 pub use error::{Error, Result};
 pub use monitor::{ConservationMonitor, MonitorSnapshot};
@@ -48,7 +48,10 @@ mod tests {
     #[test]
     fn symmetry_conserved_quantity_names() {
         assert_eq!(Symmetry::TimeTranslation.conserved_quantity(), "Energy");
-        assert_eq!(Symmetry::SpatialTranslation.conserved_quantity(), "Momentum");
+        assert_eq!(
+            Symmetry::SpatialTranslation.conserved_quantity(),
+            "Momentum"
+        );
         assert_eq!(Symmetry::Rotation.conserved_quantity(), "Angular Momentum");
     }
 
@@ -140,7 +143,7 @@ mod tests {
         m.tick(1.0, &[100.05]).unwrap();
         assert_eq!(m.history.len(), 2);
         assert!(m.history.iter().all(|s| s.violations.is_empty()));
-        assert!((m.health() - 1.0).abs() < 1e-10);
+        assert!((m.health().unwrap() - 1.0).abs() < 1e-10);
     }
 
     #[test]
@@ -150,7 +153,7 @@ mod tests {
         m.tick(0.0, &[100.0]).unwrap();
         m.tick(1.0, &[120.0]).unwrap();
         assert_eq!(m.history[1].violations, vec![0]);
-        assert!((m.health() - 0.5).abs() < 1e-10);
+        assert!((m.health().unwrap() - 0.5).abs() < 1e-10);
     }
 
     #[test]
@@ -172,7 +175,11 @@ mod tests {
     fn monitor_add_law() {
         let mut m = ConservationMonitor::new();
         m.add_law(ConservationLaw::new(Symmetry::TimeTranslation, 0.0, 0.01));
-        m.add_law(ConservationLaw::new(Symmetry::SpatialTranslation, 0.0, 0.01));
+        m.add_law(ConservationLaw::new(
+            Symmetry::SpatialTranslation,
+            0.0,
+            0.01,
+        ));
         assert_eq!(m.expected_value_count(), 4);
     }
 
@@ -214,9 +221,7 @@ mod tests {
 
     #[test]
     fn rg_coarse_grain() {
-        let data: Vec<(f64, f64)> = (0..10)
-            .map(|i| (i as f64, (i % 2) as f64))
-            .collect();
+        let data: Vec<(f64, f64)> = (0..10).map(|i| (i as f64, (i % 2) as f64)).collect();
         let rg = RenormalizationGroup::new(&data);
         let coarse = rg.coarse_grain(2);
         assert_eq!(coarse.len(), 5);
@@ -263,19 +268,19 @@ mod tests {
     fn report_text_clean() {
         let report = Report {
             total_ticks: 100,
-            health: 1.0,
+            health: Some(1.0),
             total_violations: 0,
             violations: vec![],
         };
         let text = report.to_text();
-        assert!(text.contains("satisfied"));
+        assert!(text.contains("within tolerance"));
     }
 
     #[test]
     fn report_text_with_violations() {
         let report = Report {
             total_ticks: 100,
-            health: 0.9,
+            health: Some(0.9),
             total_violations: 10,
             violations: vec![Violation {
                 law_name: "Energy".to_string(),
@@ -295,7 +300,7 @@ mod tests {
     fn report_json_roundtrip() {
         let report = Report {
             total_ticks: 50,
-            health: 1.0,
+            health: Some(1.0),
             total_violations: 0,
             violations: vec![],
         };
@@ -330,7 +335,10 @@ mod tests {
 
         let report = monitor.report();
         // Euler method on SHO should drift significantly
-        assert!(report.total_violations > 0, "Euler method should violate energy conservation");
+        assert!(
+            report.total_violations > 0,
+            "Euler method should violate energy conservation"
+        );
     }
 
     #[test]
@@ -338,14 +346,20 @@ mod tests {
         let mut monitor = ConservationMonitor::newtonian(0.1);
         // Set initial values to match what we'll feed
         monitor.laws[0].initial_value = 10.0; // energy
-        monitor.laws[1].initial_value = 1.0;  // momentum (x)
-        monitor.laws[2].initial_value = 0.5;  // angular momentum (x)
-        // Perfect conservation: all values constant
+        monitor.laws[1].components = vec![1.0, 0.0, 0.0]; // momentum
+        monitor.laws[2].components = vec![0.5, 0.0, 0.0]; // angular momentum
+                                                          // Perfect conservation: all values constant
         for i in 0..100 {
             let t = i as f64 * 0.01;
-            monitor.tick(t, &[10.0, 1.0, 0.0, 0.0, 0.5, 0.0, 0.0]).unwrap();
+            monitor
+                .tick(t, &[10.0, 1.0, 0.0, 0.0, 0.5, 0.0, 0.0])
+                .unwrap();
         }
-        assert!((monitor.health() - 1.0).abs() < 1e-10);
+        assert!((monitor.health().unwrap() - 1.0).abs() < 1e-10);
         assert_eq!(monitor.total_violations(), 0);
     }
 }
+
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;
