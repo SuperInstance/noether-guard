@@ -1,6 +1,6 @@
 [package]
 name = "noether-guard"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 description = "Physics linter: watch the conserved quantities of a simulation for drift"
 license = "MIT"

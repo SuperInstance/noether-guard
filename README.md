@@ -276,6 +276,15 @@ println!("{}: {} components", rot, rot.component_count());
 noether-guard = "0.2"
 ```
 
+## Limitations
+
+This is a 0.x research-grade crate: the API may change between minor versions, and it has not been independently audited. Where results are numerical, they are computed in floating point with tolerances, so validate against your own references before relying on them in production.
+
+## Links
+
+- API docs: https://docs.rs/noether-guard
+- crates.io: https://crates.io/crates/noether-guard
+
 ## License
 
 MIT
